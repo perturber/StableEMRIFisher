@@ -153,7 +153,7 @@ GIT_CONFIG_COUNT=1 GIT_CONFIG_KEY_0='url.https://github.com/.insteadOf' GIT_CONF
 #    compile against the installed lisaanalysistools, so its build tools must be installed first.
 #    astropy is pinned below 8 because lisaconstants (a dependency of lisaanalysistools)
 #    warns that its constants differ from those of astropy 8.
-pip install scikit-build-core setuptools-scm "astropy<8" cmake ninja
+pip install scikit-build-core setuptools-scm cython "astropy<8" cmake ninja
 pip install --no-build-isolation \
     "fastlisaresponse @ git+https://github.com/mikekatz04/lisa-on-gpu.git@v1.1.17"
 

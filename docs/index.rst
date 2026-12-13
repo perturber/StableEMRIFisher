@@ -76,18 +76,22 @@ resulting in more stable numerical derivatives.
 Key Features
 ------------
 
-.. include:: ../README.md
-   :parser: myst_parser.sphinx_
-   :start-after: <!-- features-start: this section is also included in docs/index.rst -->
-   :end-before: <!-- features-end -->
+- **Stable Numerical Derivatives**: Robust finite difference methods for parameter derivatives of EMRI waveforms.
+- **Stability Checks**: Careful validation of the numerical stability and convergence of the derivatives.
+- **GPU Acceleration**: Efficient computation on both CPU (NumPy) and NVIDIA GPU (CuPy / CUDA 12) backends.
+- **EMRI Waveforms**: Integration with `FastEMRIWaveforms <https://github.com/BlackHolePerturbationToolkit/FastEMRIWaveforms>`_ for accurate EMRI modelling.
+- **Fisher Information Matrix Analysis**: Complete parameter estimation uncertainty analysis.
+- **Response Function**: Uses `fastlisaresponse <https://github.com/mikekatz04/lisa-on-gpu>`_ to efficiently compute the response of the LISA detector to EMRI waveforms.
+- **LISA Noise Models**: Built-in support for LISA detector noise, from an analytic sensitivity curve to TDI noise PSDs (including correlated noise matrices) from LISAanalysistools.
+- **Validated**: Compared against MCMC parameter estimation studies.
 
 Getting Help
 ------------
 
-.. include:: ../README.md
-   :parser: myst_parser.sphinx_
-   :start-after: <!-- support-start: this section is also included in docs/index.rst -->
-   :end-before: <!-- support-end -->
+- **Getting started**: Follow the :doc:`Quick Start guide <examples/quick_start_tutorial>` for a detailed walkthrough, and see the :doc:`examples`
+- **API**: See the :doc:`API Reference <api/index>` for complete documentation of every function and class
+- **Questions**: Open a `GitHub Discussion <https://github.com/perturber/StableEMRIFisher/discussions>`_
+- **Bug Reports**: Submit a `GitHub Issue <https://github.com/perturber/StableEMRIFisher/issues>`_
 
 Indices and tables
 ==================

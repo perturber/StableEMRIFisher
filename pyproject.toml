@@ -60,6 +60,11 @@ response = [
     # lisaconstants (a lisaanalysistools dependency) warns about astropy 8 constants
     "astropy<8; sys_platform != 'darwin'",
 ]
+response-cuda12x = [
+    "lisaanalysistools-cuda12x==1.2.0; platform_system=='Linux' and platform_machine=='x86_64'",
+    "fastlisaresponse-cuda12x==1.1.17; platform_system=='Linux' and platform_machine=='x86_64'",
+    "astropy<8; platform_system=='Linux' and platform_machine=='x86_64'",
+]
 
 # Specific CUDA toolkit versions (Linux x86_64 only)
 # Note: These will install CUDA-specific versions of FastEMRIWaveforms

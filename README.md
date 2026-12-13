@@ -22,137 +22,139 @@
 **StableEMRIFisher** (SEF) is a Python package for computing stable Fisher information matrices for Extreme Mass Ratio Inspiral (EMRI) gravitational wave sources, on both CPUs and GPUs. It computes robust numerical derivatives of EMRI waveforms using finite differencing, and returns Fisher matrices that can be used for accelerated parameter estimation analyses or population inference.
 <!-- overview-end -->
 
-StableEMRIFisher uses the [FastEMRIWaveforms](https://github.com/BlackHolePerturbationToolkit/FastEMRIWaveforms) package. Please refer to the [documentation](https://stableemrifisher.readthedocs.io) to know how to get started.
-
-## Key Features
-
-<!-- features-start: this section is also included in docs/index.rst -->
-- **Stable Numerical Derivatives**: Robust finite difference methods for parameter derivatives of EMRI waveforms.
-- **Stability Checks**: Careful validation of the numerical stability and convergence of the derivatives.
-- **GPU Acceleration**: Efficient computation on both CPU (NumPy) and GPU (CuPy) backends.
-- **EMRI Waveforms**: Integration with [FastEMRIWaveforms](https://github.com/BlackHolePerturbationToolkit/FastEMRIWaveforms) for accurate EMRI modelling.
-- **Fisher Information Matrix Analysis**: Complete parameter estimation uncertainty analysis.
-- **Response Function**: Uses [fastlisaresponse](https://github.com/mikekatz04/lisa-on-gpu) to efficiently compute the response of the LISA detector to EMRI waveforms.
-- **LISA Noise Models**: Built-in support for LISA detector noise, from an analytic sensitivity curve to TDI noise PSDs from LISAanalysistools.
-- **Validated**: Compared against MCMC parameter estimation studies.
-<!-- features-end -->
+StableEMRIFisher is built on [FastEMRIWaveforms](https://github.com/BlackHolePerturbationToolkit/FastEMRIWaveforms) (FEW). See the [documentation](https://stableemrifisher.readthedocs.io) and [Quick Start Tutorial](https://stableemrifisher.readthedocs.io/en/latest/examples/quick_start_tutorial.html) to get started.
 
 ## Installation
 
-<!-- install-requirements-start: this section is also included in docs/installation.rst -->
-StableEMRIFisher requires **Python 3.12 or later**. Its main dependency is **FastEMRIWaveforms (FEW) v2.2.1 or later**, the state-of-the-art framework for generating computationally efficient and accurate EMRI waveform models for LISA data analysis. FEW is installed automatically with StableEMRIFisher (for both CPU and GPU).
+<!-- install-start: this section is also included in docs/installation.rst -->
+Requires **Python 3.12+**. Installing StableEMRIFisher installs **FastEMRIWaveforms (FEW) v2.2.1.post1** automatically.
 
-StableEMRIFisher also installs the following dependencies automatically:
-
-- **NumPy**: Array computation and numerical operations
-- **SciPy**: Scientific computing utilities
-- **h5py**: HDF5 file support for data storage
-- **Cython**: C extensions for Python, needed to build the LISA response packages
-- **matplotlib**: Plots for assessing the stability of numerical derivatives
-- **corner**: Corner plots of posterior samples, used to compare Fisher matrices with MCMC results
-- **setuptools**: Building `lisa-on-gpu` and `LISAanalysistools` from source
-<!-- install-requirements-end -->
-
-<!-- 
-## Quick Install (CPU-only)
-```bash
-# Install from PyPI (coming soon)
-pip install stableemrifisher
-```
--->
-
-### Development Installation (Recommended)
-
-<!-- install-source-start: this section is also included in docs/installation.rst -->
-Clone the repository and install it in editable mode. With conda:
+First, create a fresh conda environment and clone the repository:
 
 ```bash
-# Create and activate environment
 conda create -n sef_env python=3.12
 conda activate sef_env
-
-# Clone and install
 git clone https://github.com/perturber/StableEMRIFisher.git
 cd StableEMRIFisher
+```
+
+Next, select your platform and options below:
+
+<details>
+<summary><strong>Linux</strong></summary>
+
+<blockquote>
+
+<details>
+<summary><strong>CPU</strong></summary>
+
+<blockquote>
+
+<details>
+<summary>Without LISA response</summary>
+
+```bash
 pip install -e .
 ```
-<!-- install-source-end -->
 
-### GPU-Accelerated Installation
+</details>
 
-<!-- install-gpu-start: this section is also included in docs/installation.rst -->
-GPU support requires Linux x86_64 with an NVIDIA GPU and CUDA 12 drivers. Start from a fresh environment and install every GPU package, CuPy included, with pip.
-
-> **Do not install CuPy with conda** (`conda install cupy`) in this environment. The GPU builds of FEW, LISAanalysistools and lisa-on-gpu all require pip's `cupy-cuda12x`. pip does not recognise conda's `cupy` as that package and installs a second copy over it, which breaks CuPy.
-
-**With FEW from PyPI** (simplest): the `cuda12x` extra installs FEW's CUDA 12 build and `cupy-cuda12x`.
+<details>
+<summary>With LISA response (<code>lisaanalysistools==1.2.0</code> &amp; <code>fastlisaresponse==1.1.17</code>)</summary>
 
 ```bash
-conda create -n sef_env python=3.12
-conda activate sef_env
-git clone https://github.com/perturber/StableEMRIFisher.git
-cd StableEMRIFisher
-pip install -e ".[cuda12x]"    # add dev,docs for development: ".[dev,docs,cuda12x]"
+pip install -e ".[response]"
 ```
 
-**With FEW built from source**: build FEW v2.2.1.post1 with GPU support, add CuPy and the CUDA runtime with pip (as in FEW's own installation guide), then install StableEMRIFisher *without* the `cuda12x` extra, which would add FEW's packaged CUDA build next to yours.
+</details>
+
+</blockquote>
+
+</details>
+
+<details>
+<summary><strong>NVIDIA GPU — CUDA 12</strong></summary>
+
+> **Do not install CuPy with conda** (`conda install cupy`). The `cuda12x` extra installs pip's `cupy-cuda12x` automatically; mixing conda's `cupy` breaks it.
+
+<blockquote>
+
+<details>
+<summary>Without LISA response</summary>
+
+```bash
+pip install -e ".[cuda12x]"
+```
+
+</details>
+
+<details>
+<summary>With LISA response (<code>lisaanalysistools-cuda12x==1.2.0</code> &amp; <code>fastlisaresponse-cuda12x==1.1.17</code>)</summary>
+
+```bash
+pip install -e ".[cuda12x,response-cuda12x]"
+```
+
+</details>
+
+</blockquote>
+
+</details>
+
+<details>
+<summary>Building FEW from source with CUDA (advanced)</summary>
+
+If you need a custom source build of FEW rather than the PyPI CUDA wheel, build FEW first and install StableEMRIFisher *without* the `cuda12x` extra:
 
 ```bash
 conda create -n sef_env -c conda-forge --override-channels cxx-compiler python=3.12 pkgconfig
 conda activate sef_env
 
-# 1. FEW from source, with GPU support
+# 1. Build FEW v2.2.1.post1 with GPU support
 git clone https://github.com/BlackHolePerturbationToolkit/FastEMRIWaveforms.git
-cd FastEMRIWaveforms
-git checkout v2.2.1.post1
+cd FastEMRIWaveforms && git checkout v2.2.1.post1
 pip install -e . --config-settings=cmake.define.FEW_WITH_GPU=ON
 
-# 2. CuPy and the CUDA runtime (replace 12.4 with the CUDA version that nvidia-smi reports)
+# 2. CuPy and CUDA runtime (match the CUDA version reported by nvidia-smi)
 pip install cupy-cuda12x 'nvidia-cuda-runtime-cu12==12.4.*'
-python -c "import few; print(few.get_backend('cuda12x'))"   # checks FEW's GPU backend
+python -c "import few; print(few.get_backend('cuda12x'))"
 
 # 3. StableEMRIFisher
-cd ..
-git clone https://github.com/perturber/StableEMRIFisher.git
-cd StableEMRIFisher
+cd .. && git clone https://github.com/perturber/StableEMRIFisher.git
+cd StableEMRIFisher && pip install -e .
+```
+
+</details>
+
+</blockquote>
+
+</details>
+
+<details>
+<summary><strong>macOS (Apple Silicon / Intel)</strong></summary>
+
+<blockquote>
+
+<details>
+<summary><strong>Without LISA response (CPU)</strong></summary>
+
+```bash
 pip install -e .
 ```
 
-For the LISA response on a GPU, add its CUDA 12 builds as shown in the next section; they use the same `cupy-cuda12x`.
-<!-- install-gpu-end -->
+</details>
 
-### StableEMRIFisher with the LISA Response
+<details>
+<summary><strong>With LISA response (build from source)</strong></summary>
 
-<!-- install-response-start: this section is also included in docs/installation.rst -->
-StableEMRIFisher can optionally include the LISA response function, to compute the Fisher matrix in the LISA detector frame. This needs two additional packages:
-
-- **[LISAanalysistools](https://github.com/mikekatz04/LISAanalysistools)** (`lisaanalysistools` on PyPI): LISA orbits and LISA noise power spectral densities (PSDs) that describe the instrumental noise.
-- **[lisa-on-gpu](https://github.com/mikekatz04/lisa-on-gpu)** (`fastlisaresponse` on PyPI): the GPU-accelerated time-domain LISA response function.
-
-The examples need specific versions of both packages (`lisaanalysistools` 1.2.0 and `fastlisaresponse` 1.1.17), because newer `lisaanalysistools` releases have restructured the API the examples use. On Linux, install them with the `response` extra:
+The pre-built macOS PyPI wheels of `lisaanalysistools` and `fastlisaresponse` bundle separate copies of the GCC C++ runtime and crash when loaded together, so build `lisaanalysistools==1.2.0` and `fastlisaresponse==1.1.17` from source. You need a C++ compiler (e.g. `conda install -c conda-forge cxx-compiler`, then re-activate `sef_env`):
 
 ```bash
-# CPU (Linux)
-pip install -e ".[response]"
-
-# GPU (CUDA 12.x), after the GPU installation above
-pip install lisaanalysistools-cuda12x==1.2.0 fastlisaresponse-cuda12x==1.1.17
-```
-
-> **macOS: the `response` extra does not install these packages.** Their pre-built macOS wheels each bundle a separate copy of the GCC C++ runtime, and loading both into one Python process crashes it (the Jupyter kernel dies when `StableEMRIFisher` sets up the response). On macOS the `response` extra therefore skips them, and you need to **build both packages from source before installing StableEMRIFisher**, preferably `lisaanalysistools` 1.2.0 and `fastlisaresponse` 1.1.17.
-
-Building from source links both packages against the system C++ runtime, which avoids the crash. These versions have no source releases on PyPI, so build them from their GitHub tags. You need a C++ compiler, for example from conda (`conda install -c conda-forge cxx-compiler`, then re-activate the environment). Then:
-
-```bash
-# 1. Build lisaanalysistools from source. Its LATW submodule is listed with an SSH
-#    address; these variables fetch it over HTTPS instead, for this command only.
+# 1. Build lisaanalysistools v1.2.0 (fetch its LATW submodule over HTTPS)
 GIT_CONFIG_COUNT=1 GIT_CONFIG_KEY_0='url.https://github.com/.insteadOf' GIT_CONFIG_VALUE_0='git@github.com:' \
     pip install "lisaanalysistools @ git+https://github.com/mikekatz04/LISAanalysistools.git@v1.2.0"
 
-# 2. Build fastlisaresponse against that lisaanalysistools. --no-build-isolation makes it
-#    compile against the installed lisaanalysistools, so its build tools must be installed first.
-#    astropy is pinned below 8 because lisaconstants (a dependency of lisaanalysistools)
-#    warns that its constants differ from those of astropy 8.
+# 2. Build fastlisaresponse v1.1.17 against the installed lisaanalysistools
 pip install scikit-build-core setuptools-scm cython "astropy<8" cmake ninja
 pip install --no-build-isolation \
     "fastlisaresponse @ git+https://github.com/mikekatz04/lisa-on-gpu.git@v1.1.17"
@@ -161,96 +163,45 @@ pip install --no-build-isolation \
 pip install -e .
 ```
 
-If the packaged GPU builds don't work on your system, install both packages from source by following the instructions in their repositories.
+</details>
 
-LISAanalysistools is optional. Without it, StableEMRIFisher still imports and runs, but the PSD helpers `write_psd_file` and `load_psd` are not available, so you need to pass your own `noise_model` (or load a pre-computed PSD file with `load_psd_from_file`).
-<!-- install-response-end -->
+</blockquote>
 
-### Verifying the Installation
+</details>
 
-<!-- install-verify-start: this section is also included in docs/installation.rst -->
-Before trying the examples, run the test suite from the root of the repository:
+*Note: The LISA response packages (`lisaanalysistools` and `fastlisaresponse`) are optional and can also be added later without reinstalling StableEMRIFisher. Without `lisaanalysistools`, `write_psd_file` and `load_psd` are unavailable, so pass your own `noise_model` or load a saved PSD with `load_psd_from_file`.*
+<!-- install-end -->
+
+## Run the Tests
+
+<!-- tests-start: this section is also included in docs/installation.rst -->
+Run the test suite from the root of the repository to verify your installation (the first run downloads FEW's data files):
 
 ```bash
-pytest            # fast tests: about a minute on a laptop CPU
-pytest -m slow    # fast and slow tests: adds the step-size search, plots and the LISA response
+pytest            # fast tests (~1 minute on a laptop CPU)
+pytest -m slow    # full suite: adds step-size search, plots, and the LISA response
 ```
 
-The run starts with a report of your installation: the StableEMRIFisher and FEW versions, whether a GPU is available, and whether the LISA response packages are installed. It ends with a list of what could not be tested on your machine, with the command to install what is missing. The first run also downloads FEW's data files, which needs an internet connection.
-
-The tests compare the results with values known exactly in theory wherever possible. See the [tests README](https://github.com/perturber/StableEMRIFisher/blob/main/tests/README.md) for what each test checks.
-<!-- install-verify-end -->
+See the [tests README](https://github.com/perturber/StableEMRIFisher/blob/main/tests/README.md) for what each test checks.
+<!-- tests-end -->
 
 ## Documentation
 
-**Full documentation is available at [stableemrifisher.readthedocs.io](https://stableemrifisher.readthedocs.io)**
+Full documentation is available at [stableemrifisher.readthedocs.io](https://stableemrifisher.readthedocs.io):
 
 - [Installation Guide](https://stableemrifisher.readthedocs.io/en/latest/installation.html)
 - [Quick Start Tutorial](https://stableemrifisher.readthedocs.io/en/latest/examples/quick_start_tutorial.html)
-- [Examples](https://stableemrifisher.readthedocs.io/en/latest/examples.html) (the example notebooks, with their outputs)
+- [Examples](https://stableemrifisher.readthedocs.io/en/latest/examples.html) ([notebooks & scripts on GitHub](https://github.com/perturber/StableEMRIFisher/tree/main/examples))
 - [API Reference](https://stableemrifisher.readthedocs.io/en/latest/api/index.html)
 - [Validation Studies](https://stableemrifisher.readthedocs.io/en/latest/validation/validation.html)
-- [Example notebooks and scripts](https://github.com/perturber/StableEMRIFisher/tree/main/examples) on GitHub
-
-### Building Documentation Locally
-
-<!-- build-docs-start: this section is also included in docs/installation.rst -->
-Install the documentation dependencies, then build the docs with Sphinx. The example notebooks are rendered with `nbsphinx`, which also needs [pandoc](https://pandoc.org/installing.html), a program that `pip` does not install:
-
-```bash
-# Install documentation dependencies
-pip install -e ".[docs]"
-conda install -c conda-forge pandoc  # or see pandoc.org/installing.html
-
-# Build documentation
-cd docs
-make clean
-make html
-
-# View documentation
-open _build/html/index.html  # macOS
-# or
-xdg-open _build/html/index.html  # Linux
-```
-
-The generated documentation is in `docs/_build/html`; open `index.html` in a web browser.
-<!-- build-docs-end -->
-
-## Contributing
-
-<!-- contributing-start: this section is also included in docs/contribution.rst -->
-We welcome contributions! Please:
-
-1.  **Report bugs** via [GitHub Issues](https://github.com/perturber/StableEMRIFisher/issues)
-2.  **Suggest features** through issue discussions
-3.  **Submit pull requests** with improvements
-4.  **Improve documentation** and examples
-5.  **Validate results** by sharing your comparison studies
-
-For development, install StableEMRIFisher in editable mode with the development and documentation dependencies (add `cuda12x` if you are using GPUs):
-
-```bash
-git clone https://github.com/perturber/StableEMRIFisher.git
-cd StableEMRIFisher
-pip install -e ".[dev,docs]"
-```
-<!-- contributing-end -->
 
 ## Citation
 
 <!-- citation-start: this section is also included in docs/citation.rst -->
-If you use StableEMRIFisher in your research, please cite it. Each release of StableEMRIFisher is archived on Zenodo with its own DOI. **We recommend citing the exact version of the code you used**, which makes your results reproducible and helps us debug any issues you report. You can check your installed version with:
-
-```python
-import stableemrifisher
-print(stableemrifisher.__version__)
-```
-
-The DOI below, [10.5281/zenodo.23449875](https://doi.org/10.5281/zenodo.23449875), stands for StableEMRIFisher as a whole: it always leads to the latest release on Zenodo, whose "Versions" panel lists every release and whose "Citation" box gives the citation in many styles. Cite it together with the version you used. For the current release, **v2.0.0**, an APA-style citation reads as follows; **if you used a different version, change the version number**:
+If you use StableEMRIFisher in your research, please cite the Zenodo DOI ([10.5281/zenodo.23449875](https://doi.org/10.5281/zenodo.23449875)) together with the exact version you used (`stableemrifisher.__version__`). Metadata is also available in `CITATION.cff`.
 
 > Kejriwal, S., Burke, O., Chapman-Bird, C., & J. K. Chua, A. (2026). StableEMRIFisher (Version v2.0.0) [Computer software]. Zenodo. https://doi.org/10.5281/zenodo.23449875
 
-and the corresponding BibTeX entry is:
 ```bibtex
 @software{Kejriwal_StableEMRIFisher_2026,
   author       = {Kejriwal, Shubham and Burke, Ollie and Chapman-Bird, Christian and J. K. Chua, Alvin},
@@ -263,9 +214,7 @@ and the corresponding BibTeX entry is:
 }
 ```
 
-The same metadata is in our `CITATION.cff` file, and you can also copy it via the **"Cite this repository"** button in the right sidebar of this GitHub page.
-
-Please also cite the underlying [FastEMRIWaveforms](https://github.com/BlackHolePerturbationToolkit/FastEMRIWaveforms) package and other dependencies as appropriate.
+Please also cite [FastEMRIWaveforms](https://github.com/BlackHolePerturbationToolkit/FastEMRIWaveforms) and other dependencies as appropriate.
 
 <details>
 <summary>FastEMRIWaveforms BibTeX entries</summary>
@@ -327,16 +276,7 @@ Please also cite the underlying [FastEMRIWaveforms](https://github.com/BlackHole
 
 ## License
 
-This project is licensed under the MIT License - see the [LICENSE](LICENSE) file for details.
-
-## Support
-
-<!-- support-start: this section is also included in docs/index.rst -->
-- **Getting started**: Follow the [Quick Start guide](https://stableemrifisher.readthedocs.io/en/latest/examples/quick_start_tutorial.html) for a detailed walkthrough, and see the [example notebooks and scripts](https://github.com/perturber/StableEMRIFisher/tree/main/examples)
-- **API**: See the [API Reference](https://stableemrifisher.readthedocs.io/en/latest/api/index.html) for complete documentation of every function and class
-- **Questions**: Open a [GitHub Discussion](https://github.com/perturber/StableEMRIFisher/discussions)
-- **Bug Reports**: Submit a [GitHub Issue](https://github.com/perturber/StableEMRIFisher/issues)
-<!-- support-end -->
+This project is licensed under the MIT License — see the [LICENSE](LICENSE) file for details.
 
 ## Acknowledgments
 

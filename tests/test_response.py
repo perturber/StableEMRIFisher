@@ -92,3 +92,69 @@ def test_response_stable_matches_direct(make_response_sef, response_run, model, 
         difference = d_stable - d_direct
         mismatch = ip(difference, difference) / ip(d_direct, d_direct)
         assert mismatch < 1e-8, f"{p}: mismatch {mismatch:.1e}"
+
+
+def test_response_xyz_correlated_matches_aet(model, backend):
+    """Correlated LISA XYZ (3x3 CSD) matches orthogonal uncorrelated AET."""
+    ok, text = response_status()
+    if not ok:
+        pytest.skip(f"LISA response packages: {text}. {RESPONSE_INSTALL_HINT}")
+
+    from fastlisaresponse import ResponseWrapper
+    from lisatools.detector import EqualArmlengthOrbits
+    from lisatools.sensitivity import (
+        A1TDISens,
+        E1TDISens,
+        T1TDISens,
+        XYZ1SensitivityMatrix,
+        get_sensitivity,
+    )
+
+    from stableemrifisher.fisher import StableEMRIFisher
+
+    common_resp = dict(
+        Tobs=T_OBS,
+        dt=DT,
+        index_lambda=8,
+        index_beta=7,
+        t0=10000.0,
+        remove_garbage="zero",
+        flip_hx=True,
+        is_ecliptic_latitude=False,
+        orbits=EqualArmlengthOrbits(force_backend=backend.few_backend),
+        order=20,
+        tdi="1st generation",
+        force_backend=backend.few_backend,
+    )
+    sef_aet = StableEMRIFisher(
+        waveform_class=model.waveform_class,
+        waveform_class_kwargs=model.generator_kwargs(backend),
+        ResponseWrapper=ResponseWrapper,
+        ResponseWrapper_kwargs=dict(common_resp, tdi_chan="AET"),
+        noise_model=get_sensitivity,
+        noise_kwargs=[
+            {"sens_fn": A1TDISens, "return_type": "PSD"},
+            {"sens_fn": E1TDISens, "return_type": "PSD"},
+            {"sens_fn": T1TDISens, "return_type": "PSD"},
+        ],
+        der_order=2,
+        use_gpu=backend.use_gpu,
+    )
+    sef_xyz = StableEMRIFisher(
+        waveform_class=model.waveform_class,
+        waveform_class_kwargs=model.generator_kwargs(backend),
+        ResponseWrapper=ResponseWrapper,
+        ResponseWrapper_kwargs=dict(common_resp, tdi_chan="XYZ"),
+        noise_model=lambda f: np.asarray(
+            XYZ1SensitivityMatrix(f, return_type="PSD").sens_mat
+        ),
+        noise_kwargs={},
+        der_order=2,
+        use_gpu=backend.use_gpu,
+    )
+    subset = ["m1", "dist", "qS"]
+    deltas = model.case.deltas(subset)
+    F_aet = sef_aet(model.wave_params, param_names=subset, deltas=deltas, fmin=1e-4, fmax=0.04)
+    F_xyz = sef_xyz(model.wave_params, param_names=subset, deltas=deltas, fmin=1e-4, fmax=0.04)
+    np.testing.assert_allclose(sef_xyz.SNR2, sef_aet.SNR2, rtol=1e-10)
+    np.testing.assert_allclose(F_xyz, F_aet, rtol=1e-10)

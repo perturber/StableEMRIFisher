@@ -43,6 +43,8 @@ from stableemrifisher.derivatives import (
 )
 from .stepsize import stable_deltas
 from stableemrifisher.utils.analysis import (
+    _frequency_mask,
+    _prepare_psd,
     optimal_snr,
     check_fisher,
     fisher_matrix_from_coefficients,
@@ -133,8 +135,8 @@ class StableEMRIFisher:
                 None (no response).
             ResponseWrapper_kwargs: kwargs for the response wrapper. Its
                 "Tobs" and "dt" override `T` and `dt`.
-            noise_model: Noise PSD function. See
-                `utils.noise.resolve_noise_model` for the defaults.
+            noise_model: Noise PSD (1D/2D) or CSD matrix ``(N_ch, N_ch, N_f)``;
+                see `utils.noise.generate_psd` and `resolve_noise_model`.
             noise_kwargs: Noise model kwargs: a dict, or a list of dicts
                 with one call of `noise_model` each, giving the PSDs of the
                 waveform's channels in order (see `utils.noise.generate_psd`).
@@ -273,6 +275,7 @@ class StableEMRIFisher:
         self.current_waveform_kwargs: Optional[Dict[str, Any]] = None
         self.waveform = None
         self.PSD_funcs = None
+        self._psd_cache = None
         self.SNR2 = None
         self.deltas: Optional[Dict[str, float]] = None
         self.relerr: Optional[Dict[str, float]] = None
@@ -535,11 +538,21 @@ class StableEMRIFisher:
             noise_kwargs=self.noise_kwargs,
             use_gpu=self.use_gpu,
         )
+        self._psd_cache = None
 
         logger.debug("Computing SNR for parameters: %s", waveform_args)
+        psd = self._prepared_psd(
+            self.waveform.shape[0],
+            self.waveform.shape[-1],
+            dt=dt,
+            fmin=fmin,
+            fmax=fmax,
+            freq_mask=freq_mask,
+            use_gpu=use_gpu,
+        )
         return optimal_snr(
             self.waveform,
-            self.PSD_funcs,
+            psd,
             dt=dt,
             window=window,
             fmin=fmin,
@@ -651,8 +664,21 @@ class StableEMRIFisher:
             with h5py.File(path, "w") as f:
                 f.create_dataset("derivatives", data=derivatives_save)
 
+        psd = (
+            self._prepared_psd(
+                self.waveform.shape[0],
+                self.waveform.shape[-1],
+                dt=self.dt,
+                fmin=self.fmin,
+                fmax=self.fmax,
+                freq_mask=self.freq_mask,
+                use_gpu=self.use_gpu,
+            )
+            if coefficients
+            else self.PSD_funcs
+        )
         Fisher = fisher_matrix_from_coefficients(
-            coefficients, self.PSD_funcs, use_gpu=self.use_gpu
+            coefficients, psd, use_gpu=self.use_gpu
         )
         if self.keep_derivatives:
             self.derivatives = derivatives
@@ -694,12 +720,35 @@ class StableEMRIFisher:
         self.fisher_check = check
         return check
 
+    def _prepared_psd(self, n_channels, n_samples, dt, fmin, fmax, freq_mask, use_gpu):
+        """Cache prepared PSD / CSD whitening factor for the current call."""
+        mask = _frequency_mask(n_samples, dt, fmin, fmax, freq_mask, use_gpu)
+        key = (id(self.PSD_funcs), n_channels, use_gpu)
+        if self._psd_cache is not None:
+            cached_key, cached = self._psd_cache
+            if cached_key == key and np.array_equal(cached.freq_mask, mask):
+                return cached
+        xp = cp if use_gpu else np
+        prepared = _prepare_psd(self.PSD_funcs, mask, n_channels, xp)
+        self._psd_cache = (key, prepared)
+        return prepared
+
     def _inner(self, a, b):
         """Inner product with the PSDs and frequency settings of this call."""
+        n_ch = 1 if a.ndim == 1 else a.shape[0]
+        psd = self._prepared_psd(
+            n_ch,
+            a.shape[-1],
+            dt=self.dt,
+            fmin=self.fmin,
+            fmax=self.fmax,
+            freq_mask=self.freq_mask,
+            use_gpu=self.use_gpu,
+        )
         return inner_product(
             a,
             b,
-            self.PSD_funcs,
+            psd,
             self.dt,
             window=self.window,
             fmin=self.fmin,

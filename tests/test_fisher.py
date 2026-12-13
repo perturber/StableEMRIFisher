@@ -110,6 +110,61 @@ def test_plunge_check(sef, model):
     assert 0.0 < T < 10.0
 
 
+def test_correlated_noise_model_end_to_end(make_sef, backend, model, fisher_run):
+    """StableEMRIFisher supports 3D (N_ch, N_ch, N_f) correlated noise_models."""
+    from stableemrifisher.utils.noise import sensitivity_lwa
+
+    param_names = fisher_run["param_names"][:2] + ["dist"]
+    deltas = model.case.deltas(param_names)
+
+    # 1. Diagonal 2x2 matrix matches the standard uncorrelated 1D noise_model
+    def diag_matrix_noise(f):
+        s = sensitivity_lwa(f)
+        S = np.zeros((2, 2, len(f)), dtype=np.float64)
+        S[0, 0] = s
+        S[1, 1] = s
+        return S
+
+    sef_diag = make_sef(backend, noise_model=diag_matrix_noise, noise_kwargs={})
+    F_diag = sef_diag(model.wave_params, param_names=param_names, deltas=deltas)
+    assert sef_diag.PSD_funcs.shape[:2] == (2, 2)
+    idx = [fisher_run["param_names"].index(p) for p in param_names]
+    np.testing.assert_allclose(F_diag, fisher_run["F"][np.ix_(idx, idx)], rtol=1e-12, atol=0.0)
+    np.testing.assert_allclose(sef_diag.SNR2, fisher_run["SNR2"], rtol=1e-12, atol=0.0)
+
+    # 2. Correlated complex Hermitian 2x2 matrix runs through SNR, step-size search, and Fisher
+    def corr_matrix_noise(f):
+        s = sensitivity_lwa(f)
+        S = np.zeros((2, 2, len(f)), dtype=np.complex128)
+        S[0, 0] = s
+        S[1, 1] = 1.5 * s
+        S[0, 1] = (0.3 + 0.2j) * s
+        S[1, 0] = (0.3 - 0.2j) * s
+        return S
+
+    sef_corr = make_sef(backend, noise_model=corr_matrix_noise, noise_kwargs={})
+    F_corr = sef_corr(
+        model.wave_params,
+        param_names=param_names,
+        delta_range={p: [deltas[p], 2.0 * deltas[p]] for p in param_names},
+        keep_derivatives=True,
+    )
+    assert sef_corr.PSD_funcs.shape[:2] == (2, 2)
+    assert np.array_equal(F_corr, F_corr.T)
+    assert sef_corr.fisher_check["positive_definite"]
+    # Analytic distance identity still holds under correlated noise: F_dist,dist == SNR^2 / dist^2
+    dist = model.wave_params["dist"]
+    i_dist = param_names.index("dist")
+    np.testing.assert_allclose(
+        F_corr[i_dist, i_dist] * dist**2 / sef_corr.SNR2, 1.0, rtol=1e-12, atol=0.0
+    )
+    # Fisher matrix matches standalone fisher_matrix() with the same 3D PSD
+    F_expected = fisher_matrix(
+        sef_corr.derivatives, sef_corr.PSD_funcs, DT, use_gpu=backend.use_gpu
+    )
+    np.testing.assert_allclose(F_corr, F_expected, rtol=1e-12, atol=0.0)
+
+
 # ----------------------------------------- Fisher-matrix helpers, without FEW
 
 

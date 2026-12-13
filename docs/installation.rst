@@ -2,50 +2,41 @@ Installation
 ============
 
 ..
-   The sections below are pulled in from README.md at build time, so the README is
-   the single source for installation instructions. Edit them there.
+   The installation and test sections below are pulled in from README.md at build time,
+   so the README is the single source for them. Edit them there.
 
 .. include:: ../README.md
    :parser: myst_parser.sphinx_
-   :start-after: <!-- install-requirements-start: this section is also included in docs/installation.rst -->
-   :end-before: <!-- install-requirements-end -->
+   :start-after: <!-- install-start: this section is also included in docs/installation.rst -->
+   :end-before: <!-- install-end -->
 
-Installing from Source
-~~~~~~~~~~~~~~~~~~~~~~
-
-.. include:: ../README.md
-   :parser: myst_parser.sphinx_
-   :start-after: <!-- install-source-start: this section is also included in docs/installation.rst -->
-   :end-before: <!-- install-source-end -->
-
-GPU-Accelerated Installation
-~~~~~~~~~~~~~~~~~~~~~~~~~~~~
+Run the Tests
+~~~~~~~~~~~~~
 
 .. include:: ../README.md
    :parser: myst_parser.sphinx_
-   :start-after: <!-- install-gpu-start: this section is also included in docs/installation.rst -->
-   :end-before: <!-- install-gpu-end -->
-
-Response Function
-~~~~~~~~~~~~~~~~~
-
-.. include:: ../README.md
-   :parser: myst_parser.sphinx_
-   :start-after: <!-- install-response-start: this section is also included in docs/installation.rst -->
-   :end-before: <!-- install-response-end -->
-
-Verifying Installation
-~~~~~~~~~~~~~~~~~~~~~~
-
-.. include:: ../README.md
-   :parser: myst_parser.sphinx_
-   :start-after: <!-- install-verify-start: this section is also included in docs/installation.rst -->
-   :end-before: <!-- install-verify-end -->
+   :start-after: <!-- tests-start: this section is also included in docs/installation.rst -->
+   :end-before: <!-- tests-end -->
 
 Building Documentation Locally
 ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
 
-.. include:: ../README.md
-   :parser: myst_parser.sphinx_
-   :start-after: <!-- build-docs-start: this section is also included in docs/installation.rst -->
-   :end-before: <!-- build-docs-end -->
+Install the documentation dependencies, then build the docs with Sphinx. The example notebooks are rendered with ``nbsphinx``, which also needs `pandoc <https://pandoc.org/installing.html>`_, a program that ``pip`` does not install:
+
+.. code-block:: bash
+
+   # Install documentation dependencies
+   pip install -e ".[docs]"
+   conda install -c conda-forge pandoc  # or see pandoc.org/installing.html
+
+   # Build documentation
+   cd docs
+   make clean
+   make html
+
+   # View documentation
+   open _build/html/index.html  # macOS
+   # or
+   xdg-open _build/html/index.html  # Linux
+
+The generated documentation is in ``docs/_build/html``; open ``index.html`` in a web browser.

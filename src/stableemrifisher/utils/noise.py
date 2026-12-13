@@ -101,35 +101,25 @@ def generate_psd(
     use_gpu=False,
 ):
     """
-    Evaluate the noise PSD of each channel on the frequency grid of a waveform.
+    Evaluate the noise PSD of each channel on the waveform's positive rfft grid.
 
-    The PSD is evaluated at the positive frequencies of the real FFT of the
-    waveform, np.fft.rfftfreq(N, dt)[1:] (the f = 0 bin is left out), which is
-    the grid `inner_product` expects.
-
-    `noise_PSD` is called once per dict in `noise_kwargs` (or once, if it is a
-    single dict). Each call may return one channel (a 1D array) or several
-    channels at once (a 2D array, one row per channel, like the interpolant
-    from `load_psd_from_file`). A single PSD in total is used for every
-    channel of the waveform; otherwise there must be at least one PSD per
-    channel, and the first N_channels are used, in order.
+    `noise_PSD` is called once per dict in `noise_kwargs`, returning a 1D PSD,
+    a 2D `(M, N // 2)` array of channel PSDs, or (for a single dict) a 3D
+    `(M, M, N // 2)` correlated CSD matrix. A single 1D PSD is reused for all
+    channels; extra channels are sliced to the first `N_channels`.
 
     Args:
-        waveform (array): the waveform, shape (N_channels, N) or (N,). Only
-            its shape is used.
-        dt (float): sampling interval of the waveform in seconds.
-        noise_PSD (callable): function of frequency (Hz) returning the
-            one-sided PSD. Default `sensitivity_lwa`.
-        noise_kwargs (dict or list of dict): kwargs passed to `noise_PSD`.
+        waveform (array): waveform of shape (N_channels, N) or (N,).
+        dt (float): sampling interval in seconds.
+        noise_PSD (callable): function of frequency (Hz) returning a 1D/2D PSD
+            or 3D CSD matrix. Default `sensitivity_lwa`.
+        noise_kwargs (dict or list of dict): kwargs for `noise_PSD`.
             Default {"TDI": "TDI1"}.
         use_gpu (bool): return CuPy arrays. Default False.
 
     Returns:
-        list of arrays: the PSD of each channel, each of length N // 2.
-
-    Raises:
-        ValueError: if `noise_PSD` gives fewer PSDs than the waveform has
-            channels.
+        list of arrays or array: `N_channels` 1D PSD arrays, or a 3D
+        `(N_channels, N_channels, N // 2)` CSD matrix.
     """
     n_channels = 1 if waveform.ndim == 1 else waveform.shape[0]
     if noise_kwargs is None:
@@ -145,10 +135,39 @@ def generate_psd(
     else:
         freq_np = freq
 
+    n_freq = len(freq_np) - 1
     kwargs_list = noise_kwargs if isinstance(noise_kwargs, list) else [noise_kwargs]
     PSD = []
     for kwargs in kwargs_list:
         psd = xp.asarray(noise_PSD(freq_np[1:], **kwargs))
+        if psd.ndim == 3:
+            if waveform.ndim == 1 and xp.iscomplexobj(waveform):
+                raise ValueError(
+                    "Cannot pair a 1D complex waveform with a 3D noise matrix; "
+                    "split into 2 real channels [h.real, -h.imag] first."
+                )
+            if len(kwargs_list) > 1:
+                raise ValueError(
+                    "A 3D noise matrix cannot be combined with multiple noise_kwargs."
+                )
+            if psd.shape[0] != psd.shape[1]:
+                raise ValueError(
+                    f"3D noise matrix must be square in its first two axes; got {psd.shape}."
+                )
+            if psd.shape[2] != n_freq:
+                raise ValueError(
+                    f"3D noise matrix frequency length {psd.shape[2]} != {n_freq}."
+                )
+            if psd.shape[0] < n_channels:
+                raise ValueError(
+                    f"noise_PSD gave a {psd.shape[0]}x{psd.shape[1]} noise "
+                    f"matrix for a waveform with {n_channels} channels."
+                )
+            return psd[:n_channels, :n_channels, :]
+        if psd.ndim > 3:
+            raise ValueError(
+                f"noise_PSD must return a 1D, 2D, or 3D array; got shape {psd.shape}."
+            )
         # a 2D result holds one channel per row
         PSD.extend(list(psd) if psd.ndim == 2 else [psd])
 

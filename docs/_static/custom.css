@@ -45,3 +45,19 @@
     max-height: 60px;
     margin-bottom: 10px;
 }
+
+/* Decision-tree dropdown styling */
+details {
+    margin: 0.6em 0;
+}
+
+details > summary {
+    cursor: pointer;
+    padding: 0.25em 0;
+}
+
+details blockquote {
+    margin: 0.4em 0 0.4em 1.2em;
+    padding-left: 0.9em;
+    border-left: 3px solid #e1e4e5;
+}

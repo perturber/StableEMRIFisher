@@ -7,7 +7,7 @@ where = ["src"]
 
 [project]
 name = "stableemrifisher"
-version = "2.0.0"
+version = "2.1.0"
 requires-python = ">=3.12"
 authors = [
   {name = "Shubham Kejriwal", email = "shubhamkejriwal@u.nus.edu"},
@@ -59,6 +59,11 @@ response = [
     "fastlisaresponse==1.1.17; sys_platform != 'darwin'",
     # lisaconstants (a lisaanalysistools dependency) warns about astropy 8 constants
     "astropy<8; sys_platform != 'darwin'",
+]
+response-cuda12x = [
+    "lisaanalysistools-cuda12x==1.2.0; platform_system=='Linux' and platform_machine=='x86_64'",
+    "fastlisaresponse-cuda12x==1.1.17; platform_system=='Linux' and platform_machine=='x86_64'",
+    "astropy<8; platform_system=='Linux' and platform_machine=='x86_64'",
 ]
 
 # Specific CUDA toolkit versions (Linux x86_64 only)

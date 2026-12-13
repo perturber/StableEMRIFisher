@@ -200,13 +200,13 @@ Full documentation is available at [stableemrifisher.readthedocs.io](https://sta
 <!-- citation-start: this section is also included in docs/citation.rst -->
 If you use StableEMRIFisher in your research, please cite the Zenodo DOI ([10.5281/zenodo.23449875](https://doi.org/10.5281/zenodo.23449875)) together with the exact version you used (`stableemrifisher.__version__`). Metadata is also available in `CITATION.cff`.
 
-> Kejriwal, S., Burke, O., Chapman-Bird, C., & J. K. Chua, A. (2026). StableEMRIFisher (Version v2.0.0) [Computer software]. Zenodo. https://doi.org/10.5281/zenodo.23449875
+> Kejriwal, S., Burke, O., Chapman-Bird, C., & J. K. Chua, A. (2026). StableEMRIFisher (Version v2.1.0) [Computer software]. Zenodo. https://doi.org/10.5281/zenodo.23449875
 
 ```bibtex
 @software{Kejriwal_StableEMRIFisher_2026,
   author       = {Kejriwal, Shubham and Burke, Ollie and Chapman-Bird, Christian and J. K. Chua, Alvin},
   title        = {StableEMRIFisher},
-  version      = {v2.0.0},
+  version      = {v2.1.0},
   year         = {2026},
   publisher    = {Zenodo},
   doi          = {10.5281/zenodo.23449875},

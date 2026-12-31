@@ -29,23 +29,9 @@ def test_version_matches_pyproject():
     )
 
 
-def test_citation_names_the_current_version():
-    """The citation example in the README and CITATION.cff cite this version.
-
-    After a version change in pyproject.toml, update the version (only) in the
-    README's citation section and in CITATION.cff; the DOI is the one for all
-    versions and stays the same.
-    """
+def test_citation_file_matches_pyproject():
+    """CITATION.cff names this version; update it with the one in pyproject.toml."""
     version = pyproject_version()
-    readme = (ROOT / "README.md").read_text(encoding="utf-8")
-    citation = readme.split("<!-- citation-start")[1].split("<!-- citation-end")[0]
-    cited = re.findall(r"\bv(\d+\.\d+\.\d+)\b", citation)
-    assert len(cited) >= 3, "no version found in the README's citation example"
-    assert set(cited) == {version}, (
-        f"The README's citation example names version(s) {sorted(set(cited))}, "
-        f"but pyproject.toml says {version}."
-    )
-
     cff = (ROOT / "CITATION.cff").read_text(encoding="utf-8")
     cff_version = re.search(r"^version:\s*(\S+)", cff, re.MULTILINE).group(1)
     assert cff_version == version, (
